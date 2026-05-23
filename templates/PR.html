@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PR - Equation d'Etat</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body { min-height: 100vh; background: linear-gradient(135deg, #05070d, #0f172a); color: #fff; font-family: "Segoe UI", sans-serif; }
+        .header-gradient { background: linear-gradient(135deg, #111827, #2563eb); border-bottom: 1px solid rgba(255,255,255,.14); padding: 2.6rem 0; }
+        .glass-card { background: rgba(15,23,42,.9); border: 1px solid rgba(255,255,255,.14); border-radius: 8px; box-shadow: 0 18px 46px rgba(0,0,0,.3); }
+        .card-header { background: rgba(255,255,255,.06); border-bottom: 1px solid rgba(255,255,255,.14); color: #fff; }
+        .form-control, .form-select { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 8px; }
+        .form-control:focus, .form-select:focus { background: rgba(255,255,255,.1); color: #fff; border-color: #93c5fd; box-shadow: 0 0 0 .2rem rgba(147,197,253,.18); }
+        .form-select option { background: #0f172a; color: #fff; }
+        .component-row { display: grid; grid-template-columns: 1fr 150px 44px; gap: .75rem; align-items: center; margin-bottom: .75rem; }
+        .kij-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem; }
+        .metric { background: rgba(30,41,59,.92); border: 1px solid rgba(255,255,255,.13); border-radius: 8px; padding: 1rem; height: 100%; }
+        .metric span { display: block; color: rgba(255,255,255,.68); font-size: .88rem; }
+        .metric strong { display: block; margin-top: .35rem; color: #fff; }
+        .table { --bs-table-bg: transparent; --bs-table-color: #fff; --bs-table-border-color: rgba(255,255,255,.13); }
+        .table thead th { color: #dbeafe; background: rgba(255,255,255,.06); }
+        .muted { color: rgba(255,255,255,.68); }
+        .back-link { color: rgba(255,255,255,.82); text-decoration: none; }
+        .back-link:hover { color: #fff; }
+        @media (max-width: 768px) { .component-row { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<header class="header-gradient text-center">
+    <div class="container">
+        <h1 class="display-6 fw-bold mb-2"><i class="bi bi-graph-up-arrow me-2"></i>Peng-Robinson VLE Simulator</h1>
+        <p class="lead mb-3">Volumes, fugacites, ratios K, point d'equilibre et evolution de pression</p>
+        <a href="{{ url_for('index') }}" class="back-link"><i class="bi bi-arrow-left me-1"></i>Retour a l'accueil</a>
+    </div>
+</header>
+
+<main class="container py-5">
+    {% if error %}
+    <div class="alert alert-danger border-0"><i class="bi bi-exclamation-triangle me-2"></i>{{ error }}</div>
+    {% endif %}
+
+    <div class="glass-card mb-4">
+        <div class="card-header p-3"><h4 class="mb-0"><i class="bi bi-sliders me-2"></i>Donnees d'entree</h4></div>
+        <div class="p-4">
+            <form method="POST" id="pr-form">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3"><label class="form-label fw-semibold">Temperature</label><input type="number" step="0.01" min="0" name="temperature" class="form-control" value="350" required></div>
+                    <div class="col-md-2"><label class="form-label fw-semibold">Unite T</label><select name="temperature_unit" class="form-select"><option value="K" selected>K</option><option value="C">C</option></select></div>
+                    <div class="col-md-3"><label class="form-label fw-semibold">Pression</label><input type="number" step="0.001" min="0" name="pressure" class="form-control" value="1" required></div>
+                    <div class="col-md-2"><label class="form-label fw-semibold">Unite P</label><select name="pressure_unit" class="form-select"><option value="bar" selected>bar</option><option value="kPa">kPa</option><option value="Pa">Pa</option></select></div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">Composants et fractions globales z<sub>i</sub></h5>
+                    <button type="button" class="btn btn-outline-light btn-sm" onclick="addComponentRow()"><i class="bi bi-plus-circle me-1"></i>Ajouter</button>
+                </div>
+
+                <div id="component-rows">
+                    {% for default_fraction in [0.5, 0.5] %}
+                    <div class="component-row">
+                        <select name="components" class="form-select" required>
+                            <option value="" selected disabled>Selectionner un composant</option>
+                            {% for component in components %}<option value="{{ component.component_name }}">{{ component.component_name }}</option>{% endfor %}
+                        </select>
+                        <input type="number" step="0.0001" min="0" max="1" name="fractions" class="form-control" value="{{ default_fraction }}" required>
+                        <button type="button" class="btn btn-outline-light" onclick="removeComponentRow(this)" aria-label="Supprimer"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="mt-4">
+                    <h5 class="mb-3">Parametres binaires k<sub>ij</sub></h5>
+                    <div id="kij-container" class="kij-grid"></div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-3 align-items-center mt-4">
+                    <button type="submit" class="btn btn-primary px-4"><i class="bi bi-calculator me-2"></i>Calculer PR</button>
+                    <span class="muted">Les fractions doivent sommer a 1.0.</span>
+                </div>
+                <div id="form-feedback" class="alert alert-warning border-0 mt-3 d-none"></div>
+            </form>
+        </div>
+    </div>
+
+    {% if result %}
+    <div class="glass-card mb-4">
+        <div class="card-header p-3"><h4 class="mb-0">STEP 1 - Compressibilite et volumes du melange</h4></div>
+        <div class="p-4">
+            <div class="row g-3">
+                <div class="col-md-3"><div class="metric"><span>Etat</span><strong>{{ result.phase_state }}</strong></div></div>
+                <div class="col-md-3"><div class="metric"><span>V liquide</span><strong>{{ "%.6e"|format(result.v_liquid) }} m3/mol</strong></div></div>
+                <div class="col-md-3"><div class="metric"><span>V vapeur</span><strong>{{ "%.6e"|format(result.v_vapor) }} m3/mol</strong></div></div>
+                <div class="col-md-3"><div class="metric"><span>Iterations</span><strong>{{ result.iterations }}</strong></div></div>
+                <div class="col-md-3"><div class="metric"><span>V/F</span><strong>{{ "%.6f"|format(result.vapor_fraction) }}</strong></div></div>
+                <div class="col-md-3"><div class="metric"><span>L/F</span><strong>{{ "%.6f"|format(result.liquid_fraction) }}</strong></div></div>
+                <div class="col-md-3"><div class="metric"><span>Z liquide</span><strong>{{ "%.6e"|format(result.Z_liquid) }}</strong></div></div>
+                <div class="col-md-3"><div class="metric"><span>Z vapeur</span><strong>{{ "%.6e"|format(result.Z_vapor) }}</strong></div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-card mb-4">
+        <div class="card-header p-3"><h4 class="mb-0">STEP 2 - Fugacites, phi et ratio de separation</h4></div>
+        <div class="p-4 table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Composant i</th><th>z_i</th><th>phi L</th><th>phi V</th><th>f_i L (bar)</th><th>f_i V (bar)</th><th>K_i</th></tr></thead>
+                <tbody>{% for item in result.components %}<tr><td class="fw-bold">{{ item.component }}</td><td>{{ "%.6f"|format(item.z_i) }}</td><td>{{ item.phi_L }}</td><td>{{ item.phi_V }}</td><td>{{ "%.6e"|format(item.fugacity_L_bar) }}</td><td>{{ "%.6e"|format(item.fugacity_V_bar) }}</td><td>{{ "%.6e"|format(item.K_i) }}</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="glass-card mb-4">
+        <div class="card-header p-3"><h4 class="mb-0">STEP 3 - Point d'equilibre</h4></div>
+        <div class="p-4 table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Composant i</th><th>x_i liquide</th><th>y_i vapeur</th><th>f_i L (bar)</th><th>f_i V (bar)</th><th>Note</th></tr></thead>
+                <tbody>{% for item in result.components %}<tr><td class="fw-bold">{{ item.component }}</td><td>{{ "%.6f"|format(item.x_i) }}</td><td>{{ "%.6f"|format(item.y_i) }}</td><td>{{ "%.6e"|format(item.fugacity_L_bar) }}</td><td>{{ "%.6e"|format(item.fugacity_V_bar) }}</td><td>{{ item.equilibrium_note }}</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if plot_base64 %}
+    <div class="glass-card">
+        <div class="card-header p-3"><h4 class="mb-0">STEP 4 - Evolution de pression par rapport a x_i</h4></div>
+        <div class="p-4 text-center"><img class="img-fluid rounded" alt="PR pressure evolution" src="data:image/png;base64,{{ plot_base64 }}"></div>
+    </div>
+    {% endif %}
+</main>
+
+<template id="component-row-template">
+    <div class="component-row">
+        <select name="components" class="form-select" required><option value="" selected disabled>Selectionner un composant</option>{% for component in components %}<option value="{{ component.component_name }}">{{ component.component_name }}</option>{% endfor %}</select>
+        <input type="number" step="0.0001" min="0" max="1" name="fractions" class="form-control" value="0" required>
+        <button type="button" class="btn btn-outline-light" onclick="removeComponentRow(this)" aria-label="Supprimer"><i class="bi bi-x-lg"></i></button>
+    </div>
+</template>
+
+<script>
+function getComponentRows() { return Array.from(document.querySelectorAll("#component-rows .component-row")); }
+function selectedComponentName(row, index) { const select = row.querySelector('select[name="components"]'); return select && select.value ? select.value : `Composant ${index + 1}`; }
+function feedback(message) { const box = document.getElementById("form-feedback"); box.textContent = message; box.classList.remove("d-none"); }
+function clearFeedback() { const box = document.getElementById("form-feedback"); box.textContent = ""; box.classList.add("d-none"); }
+function updateKijInputs() {
+    const rows = getComponentRows();
+    const container = document.getElementById("kij-container");
+    const oldValues = {};
+    container.querySelectorAll("input").forEach(input => oldValues[input.name] = input.value);
+    container.innerHTML = "";
+    if (rows.length < 2) { container.innerHTML = '<span class="muted">Ajoutez au moins deux composants.</span>'; return; }
+    rows.forEach((row, i) => {
+        for (let j = i + 1; j < rows.length; j++) {
+            const name = `kij_${i}_${j}`;
+            const wrap = document.createElement("div");
+            wrap.innerHTML = `<label class="form-label fw-semibold">k<sub>${i + 1}${j + 1}</sub> (${selectedComponentName(row, i)} / ${selectedComponentName(rows[j], j)})</label><input type="number" step="0.0001" name="${name}" class="form-control" value="${oldValues[name] ?? '0.0'}">`;
+            container.appendChild(wrap);
+        }
+    });
+}
+function addComponentRow() { document.getElementById("component-rows").appendChild(document.getElementById("component-row-template").content.cloneNode(true)); updateKijInputs(); }
+function removeComponentRow(button) { if (getComponentRows().length <= 2) { feedback("Gardez au moins deux composants."); return; } button.closest(".component-row").remove(); updateKijInputs(); }
+function validatePRForm(event) {
+    const rows = getComponentRows();
+    let sum = 0;
+    const names = [];
+    for (const row of rows) {
+        const component = row.querySelector('select[name="components"]').value;
+        const fraction = Number.parseFloat(row.querySelector('input[name="fractions"]').value);
+        if (!component) { event.preventDefault(); feedback("Chaque ligne doit avoir un composant."); return; }
+        if (!Number.isFinite(fraction) || fraction < 0 || fraction > 1) { event.preventDefault(); feedback("Chaque fraction doit etre entre 0 et 1."); return; }
+        names.push(component); sum += fraction;
+    }
+    if (new Set(names).size !== names.length) { event.preventDefault(); feedback("Les composants doivent etre uniques."); return; }
+    if (Math.abs(sum - 1.0) > 1e-6) { event.preventDefault(); feedback(`La somme des fractions doit etre 1.0. Somme = ${sum.toFixed(6)}`); return; }
+    clearFeedback();
+}
+document.getElementById("component-rows").addEventListener("change", updateKijInputs);
+document.getElementById("pr-form").addEventListener("submit", validatePRForm);
+updateKijInputs();
+</script>
+</body>
+</html>

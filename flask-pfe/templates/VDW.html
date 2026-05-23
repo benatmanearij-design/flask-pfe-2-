@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VDW - Equation d'Etat</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #7c9cff 0%, #8b5cf6 100%);
+            --page-bg: #05070d;
+            --panel: rgba(8, 14, 28, 0.86);
+            --panel-soft: rgba(15, 23, 42, 0.82);
+            --line: rgba(255, 255, 255, 0.14);
+            --text-soft: rgba(255, 255, 255, 0.72);
+        }
+
+        body {
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 18% 18%, rgba(124, 156, 255, 0.18), transparent 28%),
+                radial-gradient(circle at 82% 32%, rgba(20, 184, 166, 0.14), transparent 30%),
+                linear-gradient(135deg, #05070d 0%, #09111f 48%, #05070d 100%);
+            color: #ffffff;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .header-gradient {
+            background: linear-gradient(135deg, rgba(8, 14, 28, 0.92), rgba(15, 23, 42, 0.72)), var(--primary-gradient);
+            border-bottom: 1px solid var(--line);
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.32);
+            padding: 3rem 0;
+        }
+
+        .back-link {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+        }
+
+        .back-link:hover {
+            color: #ffffff;
+        }
+
+        .glass-card {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+            backdrop-filter: blur(14px);
+        }
+
+        .card-header {
+            background: rgba(255, 255, 255, 0.06);
+            border-bottom: 1px solid var(--line);
+            color: #ffffff;
+        }
+
+        .form-control,
+        .form-select {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            border-radius: 8px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #93c5fd;
+            color: #ffffff;
+            box-shadow: 0 0 0 0.2rem rgba(124, 156, 255, 0.2);
+        }
+
+        .form-select option {
+            background: #0f172a;
+            color: #ffffff;
+        }
+
+        .btn-primary {
+            background: var(--primary-gradient);
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            box-shadow: 0 16px 32px rgba(124, 156, 255, 0.26);
+        }
+
+        .btn-outline-light {
+            border-radius: 8px;
+        }
+
+        .component-row {
+            display: grid;
+            grid-template-columns: 1fr 160px 44px;
+            gap: 0.75rem;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .metric {
+            background: var(--panel-soft);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 1rem;
+            height: 100%;
+        }
+
+        .metric span {
+            display: block;
+            color: var(--text-soft);
+            font-size: 0.9rem;
+        }
+
+        .metric strong {
+            display: block;
+            margin-top: 0.35rem;
+            font-size: 1.2rem;
+            color: #ffffff;
+        }
+
+        .phase-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.55rem 0.8rem;
+            border-radius: 999px;
+            background: rgba(45, 212, 191, 0.14);
+            border: 1px solid rgba(45, 212, 191, 0.32);
+            color: #ccfbf1;
+            font-weight: 700;
+        }
+
+        .table {
+            --bs-table-bg: transparent;
+            --bs-table-color: #ffffff;
+            --bs-table-border-color: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+        }
+
+        .table thead th {
+            color: #dbeafe;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .muted {
+            color: var(--text-soft);
+        }
+
+        @media (max-width: 768px) {
+            .component-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="header-gradient text-center">
+        <div class="container">
+            <h1 class="display-5 fw-bold mb-2">
+                <i class="bi bi-graph-up-arrow me-2"></i>Equation d'Etat Van der Waals
+            </h1>
+            <p class="lead mb-3">Calcul EOS pour melanges: volumes molaires, fugacites et ratio K</p>
+            <a href="{{ url_for('index') }}" class="back-link">
+                <i class="bi bi-arrow-left me-1"></i>Retour a l'accueil
+            </a>
+        </div>
+    </header>
+
+    <main class="container py-5">
+        {% if error %}
+        <div class="alert alert-danger border-0 shadow-sm">
+            <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
+        </div>
+        {% endif %}
+
+        <div class="glass-card mb-4">
+            <div class="card-header p-3">
+                <h4 class="mb-0"><i class="bi bi-sliders me-2"></i>Donnees d'entree</h4>
+            </div>
+            <div class="p-4">
+                <form method="POST" id="vdw-form">
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Temperature</label>
+                            <input type="number" step="0.01" min="0" name="temperature" class="form-control" value="350"
+                                required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-semibold">Unite T</label>
+                            <select name="temperature_unit" class="form-select">
+                                <option value="K" selected>K</option>
+                                <option value="C">C</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Pression</label>
+                            <input type="number" step="0.001" min="0" name="pressure" class="form-control" value="1"
+                                required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-semibold">Unite P</label>
+                            <select name="pressure_unit" class="form-select">
+                                <option value="bar" selected>bar</option>
+                                <option value="kPa">kPa</option>
+                                <option value="Pa">Pa</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">Composants et fractions globales z<sub>i</sub></h5>
+                        <button type="button" class="btn btn-outline-light btn-sm" onclick="addComponentRow()">
+                            <i class="bi bi-plus-circle me-1"></i>Ajouter
+                        </button>
+                    </div>
+
+                    <div id="component-rows">
+                        <div class="component-row">
+                            <select name="components" class="form-select" required>
+                                {% for component in components %}
+                                <option value="{{ component.component_name }}" {% if component.component_name=='Water'
+                                    %}selected{% endif %}>
+                                    {{ component.component_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <input type="number" step="0.0001" min="0" max="1" name="fractions" class="form-control"
+                                value="0.5" required>
+                            <button type="button" class="btn btn-outline-light" onclick="removeComponentRow(this)"
+                                aria-label="Supprimer">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                        <div class="component-row">
+                            <select name="components" class="form-select" required>
+                                {% for component in components %}
+                                <option value="{{ component.component_name }}" {% if component.component_name=='Ethanol'
+                                    %}selected{% endif %}>
+                                    {{ component.component_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <input type="number" step="0.0001" min="0" max="1" name="fractions" class="form-control"
+                                value="0.5" required>
+                            <button type="button" class="btn btn-outline-light" onclick="removeComponentRow(this)"
+                                aria-label="Supprimer">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-3 align-items-center mt-4">
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-calculator me-2"></i>Calculer VDW
+                        </button>
+                        <span class="muted">Les fractions doivent sommer a 1.0.</span>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {% if result %}
+        <div class="glass-card mb-4">
+            <div class="card-header p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h4 class="mb-0"><i class="bi bi-bezier2 me-2"></i>Volumes et etat physique</h4>
+                <span class="phase-badge"><i class="bi bi-activity"></i>{{ result.phase_state }}</span>
+            </div>
+            <div class="p-4">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <div class="metric">
+                            <span>T</span>
+                            <strong>{{ "%.3f"|format(result.T_K) }} K</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric">
+                            <span>P</span>
+                            <strong>{{ "%.5f"|format(result.P_bar) }} bar</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric">
+                            <span>v<sup>L</sup></span>
+                            <strong>
+                                {% if result.v_liquid is not none %}
+                                {{ "%.6e"|format(result.v_liquid) }} m3/mol
+                                {% else %}
+                                -
+                                {% endif %}
+                            </strong>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric">
+                            <span>v<sup>V</sup> / v monophasique</span>
+                            <strong>{{ "%.6e"|format(result.v_vapor) }} m3/mol</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3 muted">
+                    Racines reelles positives: {{ result.roots }}
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <div class="card-header p-3">
+                <h4 class="mb-0"><i class="bi bi-table me-2"></i>Fugacites et coefficient de separation</h4>
+            </div>
+            <div class="p-4">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Composant</th>
+                                <th>Fraction z<sub>i</sub></th>
+                                <th>phi<sub>i</sub><sup>L</sup></th>
+                                <th>phi<sub>i</sub><sup>V</sup></th>
+                                <th>Ratio K<sub>i</sub></th>
+                                <th>Statut d'equilibre</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in result.components %}
+                            <tr>
+                                <td class="fw-bold">{{ item.component }}</td>
+                                <td>{{ "%.5f"|format(item.z_i) }}</td>
+                                <td>
+                                    {% if item.phi_L is not none %}
+                                    {{ "%.6f"|format(item.phi_L) }}
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td>{{ "%.6f"|format(item.phi_V) }}</td>
+                                <td>
+                                    {% if item.K_i is not none %}
+                                    {{ "%.6f"|format(item.K_i) }}
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge rounded-pill text-bg-info mb-1">{{ item.status }}</span>
+                                    <div class="small muted">{{ item.equilibrium_note }}</div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="muted mb-0">
+                    Critere VLE affiche: x_i phi_i^L = y_i phi_i^V. Dans cette version VDW,
+                    les fugacites sont evaluees avec les fractions globales z_i; le tableau indique
+                    donc la tendance de separation via K_i = phi_i^L / phi_i^V.
+                </p>
+            </div>
+        </div>
+        {% endif %}
+    </main>
+
+    <template id="component-row-template">
+        <div class="component-row">
+            <select name="components" class="form-select" required>
+                {% for component in components %}
+                <option value="{{ component.component_name }}">{{ component.component_name }}</option>
+                {% endfor %}
+            </select>
+            <input type="number" step="0.0001" min="0" max="1" name="fractions" class="form-control" value="0" required>
+            <button type="button" class="btn btn-outline-light" onclick="removeComponentRow(this)"
+                aria-label="Supprimer">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    </template>
+
+    <script>
+        function addComponentRow() {
+            const template = document.getElementById("component-row-template");
+            document.getElementById("component-rows").appendChild(template.content.cloneNode(true));
+        }
+
+        function removeComponentRow(button) {
+            const rows = document.querySelectorAll(".component-row");
+            if (rows.length <= 1) {
+                return;
+            }
+            button.closest(".component-row").remove();
+        }
+    </script>
+</body>
+
+</html>

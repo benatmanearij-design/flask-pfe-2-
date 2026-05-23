@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Step-by-Step Multicomponent NRTL Calculator</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .header-gradient {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 2rem 0;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .nav-tabs .nav-link {
+            color: #6c757d;
+            font-weight: 600;
+            border: none;
+            background: transparent;
+            padding: 1rem 1.5rem;
+        }
+
+        .nav-tabs .nav-link.active {
+            color: #667eea;
+            background: white;
+            border-bottom: 3px solid #667eea;
+            border-radius: 10px 10px 0 0;
+        }
+
+        .nav-tabs .nav-link:hover {
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+            margin-bottom: 2rem;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-header {
+            background: var(--primary-gradient);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            font-weight: 600;
+            border: none;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-control {
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+
+        .btn-next,
+        .btn-calculate {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-next:hover,
+        .btn-calculate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+            color: white;
+        }
+
+        .btn-prev {
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-prev:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+            color: white;
+        }
+
+        .matrix-input {
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .component-table,
+        .matrix-table,
+        .result-table {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .component-table th,
+        .matrix-table th,
+        .result-table th {
+            background: var(--primary-gradient);
+            color: white;
+            font-weight: 600;
+            border: none;
+        }
+
+        .math-symbol {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+        }
+
+        .alert {
+            border-radius: 10px;
+            border: none;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .step-indicator {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            color: white;
+            font-weight: bold;
+            margin-right: 0.5rem;
+        }
+
+        .step-inactive {
+            background: #e9ecef;
+            color: #6c757d;
+        }
+
+        .step-complete {
+            background: #28a745;
+        }
+
+        .icon-accent {
+            color: #667eea;
+        }
+
+
+        .matrix-header-cell {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+            text-align: center;
+            min-width: 80px;
+        }
+
+        .badge-success {
+            background-color: #28a745;
+        }
+
+        .badge-warning {
+            background-color: #ffc107;
+            color: #212529;
+        }
+
+        /* Step transition styles */
+        .step-content {
+            display: none;
+        }
+
+        .step-content.active {
+            display: block;
+        }
+
+        .step-indicator {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            line-height: 30px;
+            text-align: center;
+            border-radius: 50%;
+            background: #6c757d;
+            color: white;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .step-indicator.step-complete {
+            background: #28a745;
+        }
+
+        .step-indicator.step-active {
+            background: #667eea;
+        }
+
+        .btn-prev {
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-prev:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header-gradient">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-12 text-center">
+                    <h1 class="display-4 fw-bold mb-3">
+                        <i class="bi bi-layers me-3"></i>
+                        Step-by-Step Multicomponent NRTL Calculator
+                    </h1>
+                    <p class="lead mb-0">Professional Phase Equilibrium Analysis with Dynamic Component Naming</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container my-5">
+        <!-- Error Alert -->
+        {% if error %}
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <strong>Error:</strong> {{ error }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endif %}
+
+        <!-- Step Navigation -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <ul class="nav nav-tabs" id="stepTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="step1-tab" data-bs-toggle="tab" data-bs-target="#step1"
+                            type="button" role="tab">
+                            <span class="step-indicator" id="step1-indicator">1</span>
+                            Setup
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="step2-tab" data-bs-toggle="tab" data-bs-target="#step2"
+                            type="button" role="tab" disabled>
+                            <span class="step-indicator step-inactive" id="step2-indicator">2</span>
+                            Component Details
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="step3-tab" data-bs-toggle="tab" data-bs-target="#step3"
+                            type="button" role="tab" disabled>
+                            <span class="step-indicator step-inactive" id="step3-indicator">3</span>
+                            Interaction Matrix
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="step4-tab" data-bs-toggle="tab" data-bs-target="#step4"
+                            type="button" role="tab" disabled>
+                            <span class="step-indicator step-inactive" id="step4-indicator">4</span>
+                            Results
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Step Content -->
+        <div class="card">
+            <div class="card-body">
+                <!-- Step 1: Setup -->
+                <div class="step-content active" id="step-1">
+                    <h4 class="mb-4">
+                        <i class="bi bi-gear-fill me-2"></i>
+                        Step 1: System Setup
+                    </h4>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="num_components" class="form-label">
+                                Number of Components (n)
+                            </label>
+                            <input type="number" class="form-control" id="num_components" min="2" value="3">
+                            <div class="form-text">Enter the number of components in your system (minimum 2, no limit)
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="temperature" class="form-label">
+                                Temperature <span class="math-symbol">T</span> (K)
+                            </label>
+                            <input type="number" class="form-control" id="temperature" step="0.1" min="0"
+                                value="298.15">
+                            <div class="form-text">System temperature in Kelvin</div>
+                        </div>
+                    </div>
+                    <div class="text-center mt-4">
+                        <button type="button" class="btn btn-next" onclick="showStep(2)">
+                            <i class="bi bi-arrow-right me-2"></i>
+                            Next Step
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Component Details -->
+                <div class="step-content" id="step-2">
+                    <h4 class="mb-4">
+                        <i class="bi bi-list-ul me-2"></i>
+                        Step 2: Component Details
+                    </h4>
+                    <div id="componentsSection">
+                        <!-- Component table will be dynamically generated here -->
+                    </div>
+                    <div class="d-flex justify-content-between mt-4">
+                        <button type="button" class="btn btn-prev" onclick="showStep(1)">
+                            <i class="bi bi-arrow-left me-2"></i>
+                            Previous
+                        </button>
+                        <button type="button" class="btn btn-next" onclick="showStep(3)">
+                            <i class="bi bi-arrow-right me-2"></i>
+                            Next Step
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Interaction Matrix -->
+                <div class="step-content" id="step-3">
+                    <h4 class="mb-4">
+                        <i class="bi bi-grid-3x3-gap-fill me-2"></i>
+                        Step 3: Interaction Matrix
+                    </h4>
+                    <div id="matricesSection">
+                        <!-- Matrix tables will be dynamically generated here -->
+                    </div>
+                    <div class="d-flex justify-content-between mt-4">
+                        <button type="button" class="btn btn-prev" onclick="showStep(2)">
+                            <i class="bi bi-arrow-left me-2"></i>
+                            Previous
+                        </button>
+                        <button type="button" class="btn btn-calculate" onclick="validateAndCalculate()">
+                            <i class="bi bi-calculator-fill me-2"></i>
+                            Calculate Results
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Results -->
+                <div class="step-content" id="step-4">
+                    <h4 class="mb-4">
+                        <i class="bi bi-graph-up me-2"></i>
+                        Step 4: Results & Analysis
+                    </h4>
+                    <div id="resultsSection">
+                        <!-- Results will be displayed here -->
+                    </div>
+                    <div class="d-flex justify-content-between mt-4">
+                        <button type="button" class="btn btn-prev" onclick="showStep(3)">
+                            <i class="bi bi-arrow-left me-2"></i>
+                            Back to Matrix
+                        </button>
+                        <button type="button" class="btn btn-next" onclick="resetCalculator()">
+                            <i class="bi bi-arrow-clockwise me-2"></i>
+                            New Calculation
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white py-4 mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-12 text-center">
+                    <p class="mb-0">
+                        <i class="bi bi-cpu me-2"></i>
+                        Step-by-Step Multicomponent NRTL Calculator
+                    </p>
+                    <small class="text-muted">Professional Engineering Tool</small>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let numComponents = 3;
+        let componentNames = [];
+        let currentStep = 1;
+        let selectedComponentsNRTL = {};
+        let allComponentsData = {};
+
+        // Robust step management function
+        function showStep(stepNumber) {
+            // Validate step transition
+            if (stepNumber < 1 || stepNumber > 4) {
+                console.error('Invalid step number:', stepNumber);
+                return;
+            }
+
+            // Validate inputs before moving forward
+            if (stepNumber > currentStep) {
+                if (!validateCurrentStep(currentStep)) {
+                    return;
+                }
+            }
+
+            // Hide all steps
+            document.querySelectorAll('.step-content').forEach(step => {
+                step.classList.remove('active');
+            });
+
+            // Show target step
+            const targetStep = document.getElementById(`step-${stepNumber}`);
+            if (targetStep) {
+                targetStep.classList.add('active');
+                currentStep = stepNumber;
+                updateStepIndicators();
+
+                // Generate content for specific steps
+                if (stepNumber === 2) {
+                    generateComponentTable();
+                    // Update the max count display
+                    document.getElementById('max-count-nrtl').textContent = numComponents;
+                    document.getElementById('max-limit-nrtl').textContent = numComponents;
+                } else if (stepNumber === 3) {
+                    captureComponentNames();
+                    generateMatrixTables();
+                }
+            }
+        }
+
+        // Validate current step before proceeding
+        function validateCurrentStep(step) {
+            if (step === 1) {
+                const numComp = parseInt(document.getElementById('num_components').value);
+                const temp = parseFloat(document.getElementById('temperature').value);
+
+                if (isNaN(numComp) || numComp < 2) {
+                    alert('Please enter a valid number of components (minimum 2)');
+                    return false;
+                }
+
+                if (isNaN(temp) || temp <= 0) {
+                    alert('Please enter a valid temperature (> 0 K)');
+                    return false;
+                }
+
+                numComponents = numComp;
+                return true;
+
+            } else if (step === 2) {
+                // Check if all component names are filled
+                for (let i = 0; i < numComponents; i++) {
+                    const name = document.getElementById(`component_name_${i}`).value.trim();
+                    if (!name) {
+                        alert(`Please enter a name for Component ${i + 1}`);
+                        return false;
+                    }
+                }
+
+                // Check mole fractions sum
+                const sum = calculateMoleFractionSum();
+                if (Math.abs(sum - 1.0) > 0.01) {
+                    alert(`Mole fractions must sum to 1.0 (current sum: ${sum.toFixed(3)})`);
+                    return false;
+                }
+
+                return true;
+
+            } else if (step === 3) {
+                // Check if all matrix values are filled
+                for (let i = 0; i < numComponents; i++) {
+                    for (let j = 0; j < numComponents; j++) {
+                        const aValue = document.getElementById(`a_${i}_${j}`).value;
+                        const alphaValue = document.getElementById(`alpha_${i}_${j}`).value;
+
+                        if (aValue === '' || alphaValue === '') {
+                            alert(`Please fill all matrix values`);
+                            return false;
+                        }
+                    }
+                }
+
+                return true;
+            }
+
+            return true;
+        }
+
+        // Update step indicators
+        function updateStepIndicators() {
+            for (let i = 1; i <= 4; i++) {
+                const indicator = document.getElementById(`step${i}-indicator`);
+                if (indicator) {
+                    indicator.className = 'step-indicator';
+
+                    if (i < currentStep) {
+                        indicator.classList.add('step-complete');
+                    } else if (i === currentStep) {
+                        indicator.classList.add('step-active');
+                    }
+                }
+            }
+        }
+
+        // Capture component names
+        function captureComponentNames() {
+            componentNames = [];
+            for (let i = 0; i < numComponents; i++) {
+                const name = document.getElementById(`component_name_${i}`).value.trim();
+                componentNames.push(name || `Component ${i + 1}`);
+            }
+        }
+
+        function generateComponentTable() {
+            const componentsSection = document.getElementById('componentsSection');
+
+            let html = `
+                <div class="mb-3">
+                    <label for="component-search-nrtl" class="form-label">
+                        <i class="bi bi-search me-2"></i>Search Components
+                    </label>
+                    <input type="text" class="form-control" id="component-search-nrtl" 
+                           placeholder="Type to filter components by name or formula..." 
+                           oninput="filterComponentsNRTL()">
+                    <div class="form-text">Find components quickly by typing part of their name</div>
+                </div>
+
+                <div id="selected-components-nrtl-section" class="mb-3" style="display: none;">
+                    <label class="form-label">
+                        <i class="bi bi-check-circle me-2"></i>Selected Components 
+                        (<span id="selected-count-nrtl">0</span>/<span id="max-count-nrtl">${numComponents}</span>)
+                    </label>
+                    <div id="selected-components-list-nrtl" class="d-flex flex-wrap gap-2 mb-2"></div>
+                    <div id="limit-message-nrtl" class="alert alert-warning py-2" style="display: none;">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        You have reached the maximum number of components (<span id="max-limit-nrtl">${numComponents}</span>).
+                    </div>
+                </div>
+
+                <div class="component-table">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Component</th>
+                                    <th>Name (Select from Database)</th>
+                                    <th>Mole Fraction <span class="math-symbol">x<sub>i</sub></span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+            `;
+
+            for (let i = 0; i < numComponents; i++) {
+                html += `
+                    <tr>
+                        <td><strong>${i + 1}</strong></td>
+                        <td>
+                            <select class="form-select component-select" id="component_name_${i}" 
+                                    onchange="updateComponentNames()">
+                                <option value="">Select component...</option>
+                            </select>
+                        </td>
+                        <td>
+                            <input type="number" class="form-control" id="x_${i}" 
+                                   step="0.01" min="0" max="1" value="${(1 / numComponents).toFixed(2)}" 
+                                   onchange="checkMoleFractionSum()" required>
+                        </td>
+                    </tr>
+                `;
+            }
+
+            html += `
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="p-3 bg-light">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold">Mole Fraction Sum:</span>
+                            <span id="x_sum" class="badge bg-success">1.00</span>
+                        </div>
+                        <div id="x_sum_warning" class="text-warning mt-2" style="display: none;">
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+                            Mole fractions must sum to 1.0
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            componentsSection.innerHTML = html;
+
+            // Load components from database and populate dropdowns
+            loadComponents();
+        }
+
+        function loadComponents() {
+            // Fetch components from database
+            fetch('/uniquac/components')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        allComponentsData = {};
+                        data.components.forEach(comp => {
+                            allComponentsData[comp.name] = comp;
+                        });
+                        populateComponentDropdowns(data.components);
+                    } else {
+                        console.error('Failed to load components:', data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading components:', error);
+                });
+        }
+
+        function filterComponentsNRTL() {
+            const searchText = document.getElementById('component-search-nrtl').value.toLowerCase();
+            const selects = document.querySelectorAll('.component-select');
+
+            selects.forEach(select => {
+                const options = select.querySelectorAll('option');
+                let visibleCount = 0;
+
+                options.forEach((option, index) => {
+                    if (index === 0) {
+                        option.style.display = '';
+                        return;
+                    }
+
+                    const text = option.textContent.toLowerCase();
+                    const isMatching = text.includes(searchText);
+                    option.style.display = isMatching ? '' : 'none';
+                    if (isMatching) visibleCount++;
+                });
+
+                // Show hint if no matches
+                if (visibleCount === 0 && searchText.length > 0) {
+                    select.setAttribute('title', 'No matching components');
+                } else {
+                    select.removeAttribute('title');
+                }
+            });
+        }
+
+        function updateSelectedComponentsNRTL() {
+            selectedComponentsNRTL = {};
+            let count = 0;
+
+            for (let i = 0; i < numComponents; i++) {
+                const select = document.getElementById(`component_name_${i}`);
+                if (select && select.value) {
+                    selectedComponentsNRTL[select.value] = true;
+                    count++;
+                }
+            }
+
+            updateSelectedComponentsDisplayNRTL(count);
+        }
+
+        function updateSelectedComponentsDisplayNRTL(count) {
+            const section = document.getElementById('selected-components-nrtl-section');
+            const list = document.getElementById('selected-components-list-nrtl');
+            const countSpan = document.getElementById('selected-count-nrtl');
+            const limitMessage = document.getElementById('limit-message-nrtl');
+
+            countSpan.textContent = count;
+
+            if (count > 0) {
+                section.style.display = 'block';
+
+                let badgesHtml = '';
+                for (let i = 0; i < numComponents; i++) {
+                    const select = document.getElementById(`component_name_${i}`);
+                    if (select && select.value) {
+                        badgesHtml += `
+                            <span class="badge bg-info d-flex align-items-center" style="font-size: 0.9rem; padding: 0.4rem 0.6rem;">
+                                <i class="bi bi-check-circle-fill me-1" style="font-size: 0.8rem;"></i>
+                                ${select.value}
+                            </span>
+                        `;
+                    }
+                }
+                list.innerHTML = badgesHtml;
+            } else {
+                section.style.display = 'none';
+            }
+
+            // Show/hide limit message
+            if (count >= numComponents && numComponents > 0) {
+                limitMessage.style.display = 'block';
+            } else {
+                limitMessage.style.display = 'none';
+            }
+        }
+
+        function populateComponentDropdowns(components) {
+            // Populate all component dropdowns
+            for (let i = 0; i < numComponents; i++) {
+                const select = document.getElementById(`component_name_${i}`);
+                if (select) {
+                    // Clear existing options except the first one
+                    select.innerHTML = '<option value="">Select component...</option>';
+
+                    // Add components from database
+                    components.forEach(comp => {
+                        const option = document.createElement('option');
+                        option.value = comp.name;
+                        option.textContent = `${comp.name} (${comp.formula})`;
+                        select.appendChild(option);
+                    });
+                }
+            }
+        }
+
+        function updateComponentNames() {
+            componentNames = [];
+            for (let i = 0; i < numComponents; i++) {
+                const name = document.getElementById(`component_name_${i}`).value;
+                componentNames.push(name || `Component ${i + 1}`);
+            }
+
+            // Update selected components display
+            updateSelectedComponentsNRTL();
+
+            // If matrix is already generated, update headers
+            if (document.getElementById('matricesSection').innerHTML !== '') {
+                updateMatrixHeaders();
+            }
+        }
+
+        function calculateMoleFractionSum() {
+            let sum = 0;
+            for (let i = 0; i < numComponents; i++) {
+                const value = parseFloat(document.getElementById(`x_${i}`).value) || 0;
+                sum += value;
+            }
+            return sum;
+        }
+
+        function checkMoleFractionSum() {
+            const sum = calculateMoleFractionSum();
+            const sumElement = document.getElementById('x_sum');
+
+            if (sumElement) {
+                if (Math.abs(sum - 1.0) < 0.01) {
+                    sumElement.textContent = sum.toFixed(3);
+                    sumElement.className = 'badge bg-success';
+                } else {
+                    sumElement.textContent = sum.toFixed(3);
+                    sumElement.className = 'badge bg-warning';
+                }
+            }
+        }
+
+        function generateMatrixTables() {
+            const matricesSection = document.getElementById('matricesSection');
+
+            // a_ij matrix
+            let aMatrixHtml = `
+                <h6 class="mb-3">
+                    <i class="bi bi-grid-3x3-gap icon-accent me-2"></i>
+                    Interaction Parameters <span class="math-symbol">a<sub>ij</sub></span> (K)
+                </h6>
+                <div class="matrix-table mb-4">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0" id="a_matrix_table">
+                            <thead>
+                                <tr>
+                                    <th class="matrix-header-cell">i\\j</th>
+            `;
+
+            for (let j = 0; j < numComponents; j++) {
+                aMatrixHtml += `<th class="matrix-header-cell" id="a_header_${j}">${componentNames[j] || `Component ${j + 1}`}</th>`;
+            }
+            aMatrixHtml += `</tr></thead><tbody>`;
+
+            for (let i = 0; i < numComponents; i++) {
+                aMatrixHtml += `<tr><td class="matrix-header-cell">${componentNames[i] || `Component ${i + 1}`}</td>`;
+                for (let j = 0; j < numComponents; j++) {
+                    const value = (i === j) ? 0 : (200 + i * 50 + j * 25);
+                    const readonly = (i === j) ? 'readonly' : '';
+                    aMatrixHtml += `
+                        <td>
+                            <input type="number" class="form-control matrix-input" 
+                                   id="a_${i}_${j}" step="0.01" value="${value}" ${readonly}>
+                        </td>
+                    `;
+                }
+                aMatrixHtml += `</tr>`;
+            }
+
+            aMatrixHtml += `</tbody></table></div></div>`;
+
+            // alpha_ij matrix
+            let alphaMatrixHtml = `
+                <h6 class="mb-3">
+                    <i class="bi bi-grid-3x3-gap icon-accent me-2"></i>
+                    Non-randomness Parameters <span class="math-symbol">&alpha;<sub>ij</sub></span>
+                </h6>
+                <div class="matrix-table">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0" id="alpha_matrix_table">
+                            <thead>
+                                <tr>
+                                    <th class="matrix-header-cell">i\\j</th>
+            `;
+
+            for (let j = 0; j < numComponents; j++) {
+                alphaMatrixHtml += `<th class="matrix-header-cell" id="alpha_header_${j}">${componentNames[j] || `Component ${j + 1}`}</th>`;
+            }
+            alphaMatrixHtml += `</tr></thead><tbody>`;
+
+            for (let i = 0; i < numComponents; i++) {
+                alphaMatrixHtml += `<tr><td class="matrix-header-cell">${componentNames[i] || `Component ${i + 1}`}</td>`;
+                for (let j = 0; j < numComponents; j++) {
+                    const value = (i === j) ? 0 : 0.3;
+                    const readonly = (i === j) ? 'readonly' : '';
+                    alphaMatrixHtml += `
+                        <td>
+                            <input type="number" class="form-control matrix-input" 
+                                   id="alpha_${i}_${j}" step="0.01" value="${value}" ${readonly}>
+                        </td>
+                    `;
+                }
+                alphaMatrixHtml += `</tr>`;
+            }
+
+            alphaMatrixHtml += `</tbody></table></div></div>`;
+
+            matricesSection.innerHTML = aMatrixHtml + alphaMatrixHtml;
+        }
+
+        function updateMatrixHeaders() {
+            // Update a_ij matrix headers
+            for (let j = 0; j < numComponents; j++) {
+                const headerElement = document.getElementById(`a_header_${j}`);
+                if (headerElement) {
+                    headerElement.textContent = componentNames[j] || `Component ${j + 1}`;
+                }
+            }
+
+            // Update alpha_ij matrix headers
+            for (let j = 0; j < numComponents; j++) {
+                const headerElement = document.getElementById(`alpha_header_${j}`);
+                if (headerElement) {
+                    headerElement.textContent = componentNames[j] || `Component ${j + 1}`;
+                }
+            }
+
+            // Update row headers
+            const aMatrixTable = document.getElementById('a_matrix_table');
+            const alphaMatrixTable = document.getElementById('alpha_matrix_table');
+
+            if (aMatrixTable) {
+                const rows = aMatrixTable.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+                for (let i = 0; i < rows.length; i++) {
+                    const firstCell = rows[i].getElementsByTagName('td')[0];
+                    if (firstCell) {
+                        firstCell.textContent = componentNames[i] || `Component ${i + 1}`;
+                    }
+                }
+            }
+
+            if (alphaMatrixTable) {
+                const rows = alphaMatrixTable.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+                for (let i = 0; i < rows.length; i++) {
+                    const firstCell = rows[i].getElementsByTagName('td')[0];
+                    if (firstCell) {
+                        firstCell.textContent = componentNames[i] || `Component ${i + 1}`;
+                    }
+                }
+            }
+        }
+
+        function checkMoleFractionSum() {
+            let sum = 0;
+            for (let i = 0; i < numComponents; i++) {
+                const value = parseFloat(document.getElementById(`x_${i}`).value) || 0;
+                sum += value;
+            }
+
+            const sumElement = document.getElementById('x_sum');
+            const warningElement = document.getElementById('x_sum_warning');
+
+            sumElement.textContent = sum.toFixed(3);
+
+            if (Math.abs(sum - 1.0) > 0.01) {
+                sumElement.className = 'badge bg-warning';
+                warningElement.style.display = 'block';
+                return false;
+            } else {
+                sumElement.className = 'badge bg-success';
+                warningElement.style.display = 'none';
+                return true;
+            }
+        }
+
+        function validateAndCalculate() {
+            // Check mole fraction sum
+            if (!checkMoleFractionSum()) {
+                alert('Mole fractions must sum to 1.0. Current sum: ' +
+                    document.getElementById('x_sum').textContent);
+                return;
+            }
+
+            // Collect all data
+            const data = {
+                num_components: numComponents,
+                temperature: parseFloat(document.getElementById('temperature').value),
+                component_names: componentNames,
+                x: [],
+                a_matrix: [],
+                alpha_matrix: []
+            };
+
+            for (let i = 0; i < numComponents; i++) {
+                data.x.push(parseFloat(document.getElementById(`x_${i}`).value));
+
+                const aRow = [];
+                const alphaRow = [];
+                for (let j = 0; j < numComponents; j++) {
+                    aRow.push(parseFloat(document.getElementById(`a_${i}_${j}`).value));
+                    alphaRow.push(parseFloat(document.getElementById(`alpha_${i}_${j}`).value));
+                }
+                data.a_matrix.push(aRow);
+                data.alpha_matrix.push(alphaRow);
+            }
+
+            // Send data to backend
+            fetch('/calcul', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data)
+            })
+                .then(response => response.json())
+                .then(results => {
+                    if (results.error) {
+                        alert('Error: ' + results.error);
+                    } else {
+                        displayResults(results);
+                        showStep(4); // Move to results step
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred during calculation');
+                });
+        }
+
+        function displayResults(results) {
+            const resultsSection = document.getElementById('resultsSection');
+
+            let html = `
+                <div class="result-table fade-in">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Component</th>
+                                    <th><span class="math-symbol">x<sub>i</sub></span></th>
+                                    <th><span class="math-symbol">&gamma;<sub>i</sub></span></th>
+                                    <th><span class="math-symbol">P<sub>sat,i</sub></span> (bar)</th>
+                                    <th><span class="math-symbol">P<sub>i</sub></span> (bar)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+            `;
+
+            for (let i = 0; i < results.component_names.length; i++) {
+                html += `
+                    <tr>
+                        <td><strong>${results.component_names[i]}</strong></td>
+                        <td>${results.x[i].toFixed(4)}</td>
+                        <td>${results.gamma[i].toFixed(6)}</td>
+                        <td>${results.p_sat[i].toFixed(4)}</td>
+                        <td>${results.p_partial[i].toFixed(4)}</td>
+                    </tr>
+                `;
+            }
+
+            html += `
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="p-3 bg-light">
+                        <div class="text-center">
+                            <h5 class="text-muted mb-2">Total Pressure</h5>
+                            <div class="display-6 text-primary">${results.p_total.toFixed(4)}</div>
+                            <div class="result-label">
+                                <span class="math-symbol">P<sub>total</sub></span> (bar)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <button type="button" class="btn btn-calculate" onclick="generateGraphClientSide()">
+                        <i class="bi bi-graph-up me-2"></i>
+                        Générer le Graphe des Coefficients d'Activité
+                    </button>
+                </div>
+                
+                <div id="plot-container" style="display: none;" class="mt-4">
+                    <!-- Graph will be displayed here -->
+                </div>
+            `;
+
+            resultsSection.innerHTML = html;
+
+            // Store results for graph generation
+            window.currentResults = results;
+        }
+
+        function generateGraphClientSide() {
+            if (!window.currentResults) {
+                alert('Veuillez d\'abord effectuer un calcul avant de générer le graphe.');
+                return;
+            }
+
+            // Show loading state
+            const plotContainer = document.getElementById('plot-container');
+            plotContainer.innerHTML = `
+                <div class="text-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Chargement...</span>
+                    </div>
+                    <p class="mt-2">Génération du graphe en cours...</p>
+                </div>
+            `;
+            plotContainer.style.display = 'block';
+
+            // Get data from form
+            const T = parseFloat(document.getElementById('temperature').value);
+            const component_names = window.currentResults.component_names;
+            const a_matrix = [];
+            const alpha_matrix = [];
+
+            // Reconstruct matrices from form
+            for (let i = 0; i < numComponents; i++) {
+                const aRow = [];
+                const alphaRow = [];
+                for (let j = 0; j < numComponents; j++) {
+                    aRow.push(parseFloat(document.getElementById(`a_${i}_${j}`).value));
+                    alphaRow.push(parseFloat(document.getElementById(`alpha_${i}_${j}`).value));
+                }
+                a_matrix.push(aRow);
+                alpha_matrix.push(alphaRow);
+            }
+
+            // NRTL calculation function in JavaScript
+            function calculateNRTL(x, T, a_matrix, alpha_matrix) {
+                const n = x.length;
+
+                // Calculate tau matrix (temperature-dependent)
+                const tau = [];
+                for (let i = 0; i < n; i++) {
+                    tau[i] = [];
+                    for (let j = 0; j < n; j++) {
+                        tau[i][j] = a_matrix[i][j] / T;
+                    }
+                }
+
+                // Calculate G matrix
+                const G = [];
+                for (let i = 0; i < n; i++) {
+                    G[i] = [];
+                    for (let j = 0; j < n; j++) {
+                        G[i][j] = Math.exp(-alpha_matrix[i][j] * tau[i][j]);
+                    }
+                }
+
+                // Calculate activity coefficients
+                const ln_gamma = new Array(n).fill(0);
+
+                for (let i = 0; i < n; i++) {
+                    // First term: sum_j(tau_ji * G_ji * x_j) / sum_k(G_ki * x_k)
+                    let numerator1 = 0;
+                    let denominator1 = 0;
+                    for (let j = 0; j < n; j++) {
+                        numerator1 += tau[j][i] * G[j][i] * x[j];
+                        denominator1 += G[j][i] * x[j];
+                    }
+                    const term1 = numerator1 / denominator1;
+
+                    // Second term: sum_j(x_j * G_ij / sum_k(G_kj * x_k) * (tau_ij - sum_m(x_m * tau_mj * G_mj) / sum_k(G_kj * x_k)))
+                    let term2 = 0;
+                    for (let j = 0; j < n; j++) {
+                        const denominator_j = G.reduce((sum, G_k, k) => sum + G_k[j] * x[k], 0);
+                        const inner_sum = x.reduce((sum, x_m, m) => sum + x_m * tau[m][j] * G[m][j], 0) / denominator_j;
+                        term2 += x[j] * G[i][j] / denominator_j * (tau[i][j] - inner_sum);
+                    }
+
+                    ln_gamma[i] = term1 + term2;
+                }
+
+                const gamma = ln_gamma.map(val => Math.exp(val));
+                return gamma;
+            }
+
+            // Generate data for each component
+            const traces = [];
+            const x_range = [];
+            for (let i = 0.001; i <= 0.999; i += 0.01) {
+                x_range.push(i);
+            }
+
+            for (let comp_idx = 0; comp_idx < numComponents; comp_idx++) {
+                const gamma_values = [];
+
+                for (let x_point of x_range) {
+                    // Create composition vector for this point
+                    const x_composition = new Array(numComponents).fill(0);
+                    x_composition[comp_idx] = x_point;
+
+                    // Distribute remaining equally among other components
+                    const remaining = 1 - x_point;
+                    if (numComponents > 1) {
+                        const equal_share = remaining / (numComponents - 1);
+                        for (let i = 0; i < numComponents; i++) {
+                            if (i !== comp_idx) {
+                                x_composition[i] = equal_share;
+                            }
+                        }
+                    }
+
+                    // Calculate activity coefficients using NRTL
+                    const gamma = calculateNRTL(x_composition, T, a_matrix, alpha_matrix);
+                    gamma_values.push(gamma[comp_idx]);
+                }
+
+                traces.push({
+                    x: x_range,
+                    y: gamma_values,
+                    name: component_names[comp_idx],
+                    mode: 'lines',
+                    line: { width: 2.5 }
+                });
+            }
+
+            // Add ideal reference line
+            traces.push({
+                x: [0, 1],
+                y: [1, 1],
+                name: 'Idéalité',
+                mode: 'lines',
+                line: { color: 'red', dash: 'dash' }
+            });
+
+            // Create layout
+            const layout = {
+                title: `Coefficients d'Activité NRTL à T = ${T} K`,
+                xaxis: {
+                    title: 'Fraction molaire, x',
+                    range: [0, 1]
+                },
+                yaxis: {
+                    title: 'Coefficient d\'activité, γ'
+                },
+                plot_bgcolor: 'white',
+                paper_bgcolor: 'white'
+            };
+
+            // Render with Plotly
+            plotContainer.innerHTML = `
+                <div class="card fade-in">
+                    <div class="card-header">
+                        <i class="bi bi-graph-up me-2"></i>
+                        Coefficients d'Activité NRTL
+                    </div>
+                    <div class="card-body">
+                        <div id="plotly-graph-div" style="width:100%; height:500px;"></div>
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                <strong>Interprétation:</strong> γ > 1 indique une déviation positive (non-idéalité), 
+                                γ < 1 indique une déviation négative.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Plot the graph
+            Plotly.newPlot('plotly-graph-div', traces, layout);
+        }
+
+        function resetCalculator() {
+            // Reset all steps
+            currentStep = 1;
+            numComponents = 3;
+            componentNames = [];
+            selectedComponentsNRTL = {};
+
+            // Reset form values
+            document.getElementById('num_components').value = 3;
+            document.getElementById('temperature').value = 298.15;
+
+            // Reset search
+            const searchInput = document.getElementById('component-search-nrtl');
+            if (searchInput) {
+                searchInput.value = '';
+            }
+
+            // Clear sections
+            document.getElementById('componentsSection').innerHTML = '';
+            document.getElementById('matricesSection').innerHTML = '';
+            document.getElementById('resultsSection').innerHTML = '';
+
+            // Reset step indicators
+            updateStepIndicators();
+
+            // Show step 1
+            showStep(1);
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function () {
+            updateStepIndicators();
+        });
+    </script>
+</body>
+
+</html>

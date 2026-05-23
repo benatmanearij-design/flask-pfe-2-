@@ -1,0 +1,5 @@
+# Runtime dependencies (from app.py, routes/, services/)
+# Stdlib only: sqlite3, math, typing, io, base64, os, traceback — not listed here
+Flask>=3.0.0,<4
+numpy>=1.24.0,<3
+matplotlib>=3.7.0

@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accueil - Calculs Thermodynamiques</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #7c9cff;
+            --accent-2: #8b5cf6;
+            --panel: rgba(8, 14, 28, 0.72);
+            --line: rgba(255, 255, 255, 0.18);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: #ffffff;
+            background: #05070d;
+        }
+
+        .video-bg {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.58;
+            z-index: 0;
+        }
+
+        .fallback-scene {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background:
+                radial-gradient(circle at 18% 24%, rgba(124, 156, 255, 0.18), transparent 28%),
+                radial-gradient(circle at 82% 38%, rgba(20, 184, 166, 0.16), transparent 30%),
+                linear-gradient(135deg, #05070d 0%, #09111f 48%, #05070d 100%);
+        }
+
+        .process-lines {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            opacity: 0.42;
+            pointer-events: none;
+        }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            background:
+                linear-gradient(90deg, rgba(2, 6, 23, 0.92) 0%, rgba(2, 6, 23, 0.62) 48%, rgba(2, 6, 23, 0.82) 100%),
+                rgba(0, 0, 0, 0.28);
+        }
+
+        .menu-button {
+            position: fixed;
+            top: 24px;
+            right: 28px;
+            z-index: 10;
+            width: 54px;
+            height: 54px;
+            border: 1px solid var(--line);
+            border-radius: 50%;
+            background: rgba(8, 14, 28, 0.68);
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(14px);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34);
+            transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+
+        .menu-button:hover {
+            transform: translateY(-2px);
+            background: rgba(20, 30, 52, 0.82);
+            border-color: rgba(255, 255, 255, 0.34);
+        }
+
+        .menu-button i {
+            font-size: 1.55rem;
+            line-height: 1;
+        }
+
+        .hero {
+            position: relative;
+            z-index: 4;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 7rem 6vw 5rem;
+        }
+
+        .hero-content {
+            width: min(760px, 100%);
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.45rem 0.8rem;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #dbeafe;
+            font-size: 0.88rem;
+            font-weight: 600;
+            letter-spacing: 0;
+            backdrop-filter: blur(10px);
+            margin-bottom: 1.25rem;
+        }
+
+        h1 {
+            max-width: 720px;
+            margin: 0;
+            font-size: clamp(2.6rem, 7vw, 6.6rem);
+            line-height: 0.95;
+            font-weight: 800;
+            letter-spacing: 0;
+        }
+
+        .lead {
+            max-width: 650px;
+            margin-top: 1.4rem;
+            color: rgba(255, 255, 255, 0.78);
+            font-size: clamp(1.05rem, 2vw, 1.35rem);
+            line-height: 1.65;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .primary-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.65rem;
+            min-height: 52px;
+            padding: 0.85rem 1.25rem;
+            border-radius: 8px;
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            box-shadow: 0 16px 32px rgba(124, 156, 255, 0.28);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .primary-link:hover {
+            color: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 22px 42px rgba(124, 156, 255, 0.34);
+        }
+
+        .metric-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1px;
+            width: min(680px, 100%);
+            margin-top: 3.4rem;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--line);
+        }
+
+        .metric {
+            min-height: 104px;
+            padding: 1.1rem;
+            background: var(--panel);
+            backdrop-filter: blur(14px);
+        }
+
+        .metric strong {
+            display: block;
+            margin-bottom: 0.3rem;
+            font-size: 1.4rem;
+            color: #ffffff;
+        }
+
+        .metric span {
+            display: block;
+            color: rgba(255, 255, 255, 0.62);
+            font-size: 0.9rem;
+            line-height: 1.45;
+        }
+
+        .offcanvas {
+            background: rgba(5, 10, 22, 0.96);
+            color: #ffffff;
+            border-left: 1px solid var(--line);
+            backdrop-filter: blur(18px);
+        }
+
+        .offcanvas-header {
+            border-bottom: 1px solid var(--line);
+            padding: 1.35rem 1.5rem;
+        }
+
+        .offcanvas-title {
+            font-weight: 800;
+        }
+
+        .btn-close {
+            filter: invert(1);
+            opacity: 0.8;
+        }
+
+        .menu-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin: 1.25rem 0;
+            padding: 1rem 1.1rem;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.07);
+            transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .menu-link:hover {
+            color: #ffffff;
+            background: rgba(124, 156, 255, 0.18);
+            border-color: rgba(124, 156, 255, 0.5);
+            transform: translateX(-3px);
+        }
+
+        .submenu-panel {
+            margin-top: -0.75rem;
+            padding: 0.75rem;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .submenu-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.75rem 0.85rem;
+            border-radius: 8px;
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .submenu-link:hover {
+            color: #ffffff;
+            background: rgba(124, 156, 255, 0.16);
+        }
+
+        .submenu-link.disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .process-section {
+            position: relative;
+            z-index: 4;
+            padding: 5rem 6vw 6rem;
+            background: linear-gradient(180deg, rgba(5, 7, 13, 0.02), rgba(5, 7, 13, 0.86) 20%, #05070d 100%);
+        }
+
+        .section-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(320px, 0.85fr);
+            gap: 3rem;
+            align-items: center;
+            width: min(1180px, 100%);
+            margin: 0 auto;
+        }
+
+        .section-kicker {
+            color: #93c5fd;
+            font-weight: 800;
+            margin-bottom: 0.75rem;
+        }
+
+        .section-title {
+            max-width: 660px;
+            margin: 0;
+            font-size: clamp(2rem, 4vw, 4.2rem);
+            line-height: 1;
+            font-weight: 800;
+            letter-spacing: 0;
+        }
+
+        .section-copy {
+            max-width: 620px;
+            margin: 1.25rem 0 0;
+            color: rgba(255, 255, 255, 0.72);
+            font-size: 1.05rem;
+            line-height: 1.7;
+        }
+
+        .process-panel {
+            position: relative;
+            min-height: 420px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: rgba(8, 14, 28, 0.72);
+            overflow: hidden;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
+            backdrop-filter: blur(14px);
+        }
+
+        .reactor {
+            position: absolute;
+            left: 50%;
+            top: 52%;
+            width: 150px;
+            height: 230px;
+            transform: translate(-50%, -50%);
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            border-radius: 70px 70px 18px 18px;
+            background: linear-gradient(180deg, rgba(124, 156, 255, 0.08), rgba(45, 212, 191, 0.1));
+        }
+
+        .reactor::before {
+            content: "";
+            position: absolute;
+            left: 20px;
+            right: 20px;
+            bottom: 18px;
+            height: 46%;
+            border-radius: 0 0 14px 14px;
+            background: linear-gradient(180deg, rgba(45, 212, 191, 0.08), rgba(45, 212, 191, 0.48));
+            animation: fluidPulse 3.4s ease-in-out infinite;
+        }
+
+        .reactor::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            top: -74px;
+            width: 4px;
+            height: 72px;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.48);
+        }
+
+        .bubble {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(147, 197, 253, 0.82);
+            animation: bubbleRise 4s linear infinite;
+        }
+
+        .bubble:nth-child(2) { left: 44%; bottom: 92px; animation-delay: 0.4s; }
+        .bubble:nth-child(3) { left: 55%; bottom: 70px; animation-delay: 1.2s; }
+        .bubble:nth-child(4) { left: 49%; bottom: 58px; animation-delay: 2.1s; }
+
+        .pipe {
+            position: absolute;
+            height: 3px;
+            background: linear-gradient(90deg, rgba(124, 156, 255, 0.2), rgba(124, 156, 255, 0.9), rgba(45, 212, 191, 0.25));
+            animation: pipeFlow 2.8s linear infinite;
+        }
+
+        .pipe-left { left: 7%; top: 38%; width: 34%; }
+        .pipe-right { right: 7%; top: 62%; width: 34%; }
+
+        .curve-card {
+            position: absolute;
+            left: 22px;
+            right: 22px;
+            bottom: 22px;
+            height: 96px;
+            border-top: 1px solid rgba(255,255,255,0.14);
+            background: rgba(255, 255, 255, 0.035);
+        }
+
+        .curve-card svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .draw-curve {
+            stroke-dasharray: 500;
+            stroke-dashoffset: 500;
+            animation: drawCurve 4.8s ease-in-out infinite;
+        }
+
+        .footer-bar {
+            position: relative;
+            z-index: 4;
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1.2rem 6vw;
+            border-top: 1px solid var(--line);
+            background: rgba(5, 10, 22, 0.96);
+            color: rgba(255, 255, 255, 0.72);
+            font-size: 0.92rem;
+        }
+
+        @keyframes fluidPulse {
+            0%, 100% { height: 42%; opacity: 0.7; }
+            50% { height: 58%; opacity: 1; }
+        }
+
+        @keyframes bubbleRise {
+            0% { transform: translateY(0) scale(0.8); opacity: 0; }
+            20% { opacity: 0.9; }
+            100% { transform: translateY(-150px) scale(1.25); opacity: 0; }
+        }
+
+        @keyframes pipeFlow {
+            0% { opacity: 0.35; filter: brightness(0.8); }
+            50% { opacity: 1; filter: brightness(1.4); }
+            100% { opacity: 0.35; filter: brightness(0.8); }
+        }
+
+        @keyframes drawCurve {
+            0% { stroke-dashoffset: 500; opacity: 0.2; }
+            45%, 75% { stroke-dashoffset: 0; opacity: 1; }
+            100% { stroke-dashoffset: -500; opacity: 0.2; }
+        }
+
+        @media (max-width: 768px) {
+            .menu-button {
+                top: 18px;
+                right: 18px;
+                width: 48px;
+                height: 48px;
+            }
+
+            .hero {
+                align-items: flex-end;
+                padding: 6.5rem 1.25rem 2rem;
+            }
+
+            .metric-row {
+                grid-template-columns: 1fr;
+                margin-top: 2rem;
+            }
+
+            .section-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .process-panel {
+                min-height: 360px;
+            }
+
+            .footer-bar {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <video class="video-bg" autoplay muted loop playsinline poster="">
+        <source src="{{ url_for('static', filename='videos/chemical-process.mp4') }}" type="video/mp4">
+    </video>
+    <div class="fallback-scene" aria-hidden="true"></div>
+    <svg class="process-lines" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M80 640 C 250 510, 365 560, 520 410 S 820 245, 980 360 S 1230 580, 1360 300"
+              fill="none" stroke="rgba(124,156,255,.75)" stroke-width="3" stroke-linecap="round">
+            <animate attributeName="stroke-dasharray" values="0 1800;1800 0;1800 0" dur="7s" repeatCount="indefinite"/>
+        </path>
+        <path d="M210 720 L210 430 L330 430 L330 720 M270 430 L270 240 M230 240 L310 240"
+              fill="none" stroke="rgba(45,212,191,.58)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M1060 690 L1060 505 C1060 430 1160 430 1160 505 L1160 690 Z"
+              fill="rgba(255,255,255,.035)" stroke="rgba(255,255,255,.36)" stroke-width="3"/>
+    </svg>
+    <div class="overlay" aria-hidden="true"></div>
+
+    <button class="menu-button" type="button" data-bs-toggle="offcanvas" data-bs-target="#mainMenu"
+            aria-controls="mainMenu" aria-label="Ouvrir le menu">
+        <i class="bi bi-list"></i>
+    </button>
+
+    <main class="hero">
+        <section class="hero-content">
+            <div class="eyebrow">
+                <i class="bi bi-cpu"></i>
+                Application Flask pour calculs thermodynamiques
+            </div>
+            <h1>Modélisation des équilibres liquides.</h1>
+            <p class="lead">
+                Explorez les modèles NRTL, UNIQUAC et UNIFAC dans une interface claire pour l'analyse
+                des coefficients d'activité, des pressions de vapeur et des mélanges non idéaux.
+            </p>
+            <div class="hero-actions">
+                <a class="primary-link" href="{{ url_for('page_modeles') }}">
+                    <i class="bi bi-diagram-3"></i>
+                    Modèles Thermodynamiques
+                </a>
+            </div>
+            <div class="metric-row" aria-label="Modules disponibles">
+                <div class="metric">
+                    <strong>NRTL</strong>
+                    <span>Interactions binaires pour mélanges liquides non idéaux.</span>
+                </div>
+                <div class="metric">
+                    <strong>UNIQUAC</strong>
+                    <span>Termes combinatoires et résiduels basés sur la structure.</span>
+                </div>
+                <div class="metric">
+                    <strong>UNIFAC</strong>
+                    <span>Contribution de groupes fonctionnels et prédiction.</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <section class="process-section">
+        <div class="section-grid">
+            <div>
+                <div class="section-kicker">Simulation process</div>
+                <h2 class="section-title">Du mélange liquide au diagramme exploitable.</h2>
+                <p class="section-copy">
+                    La page d'accueil garde l'entrée simple, puis laisse les modèles faire le travail:
+                    sélection des constituants, estimation des coefficients d'activité, pression de vapeur,
+                    et visualisation des tendances de composition.
+                </p>
+                <p class="section-copy">
+                    L'animation illustre une chaîne de calcul: alimentation, réacteur, séparation et courbe
+                    thermodynamique, sans toucher aux données ni aux calculs existants.
+                </p>
+            </div>
+            <div class="process-panel" aria-label="Animation de procédé chimique">
+                <div class="pipe pipe-left"></div>
+                <div class="pipe pipe-right"></div>
+                <div class="reactor">
+                    <span class="bubble"></span>
+                    <span class="bubble"></span>
+                    <span class="bubble"></span>
+                </div>
+                <div class="curve-card">
+                    <svg viewBox="0 0 520 110" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M20 88 H500" stroke="rgba(255,255,255,.18)" stroke-width="2"/>
+                        <path d="M30 88 C105 82, 145 40, 220 44 S350 92, 490 24"
+                              fill="none" stroke="rgba(124,156,255,.95)" stroke-width="4"
+                              stroke-linecap="round" class="draw-curve"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer-bar">
+        <span>Thermodynamics Calculator</span>
+        <span>NRTL · UNIQUAC · UNIFAC · Pression de vapeur</span>
+    </footer>
+
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="mainMenu" aria-labelledby="mainMenuLabel">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="mainMenuLabel">Menu Principal</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+        </div>
+        <div class="offcanvas-body">
+            <a class="menu-link" href="{{ url_for('page_modeles') }}">
+                <span aria-hidden="true">🔬</span>
+                <span>Modèles Thermodynamiques</span>
+            </a>
+            <button class="menu-link w-100 text-start" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#eosSubmenu" aria-expanded="false" aria-controls="eosSubmenu">
+                <span>📈 Équations d'État</span>
+                <i class="bi bi-chevron-down ms-auto"></i>
+            </button>
+            <div class="collapse submenu-panel" id="eosSubmenu">
+                <a class="submenu-link" href="{{ url_for('vdw.eos_vdw') }}">
+                    <span>VDW - Van der Waals</span>
+                    <span class="badge text-bg-success">Actif</span>
+                </a>
+                <span class="submenu-link disabled">
+                    <span>SRK - Soave-Redlich-Kwong</span>
+                    <span class="badge text-bg-secondary">Bientôt</span>
+                </span>
+                <a class="submenu-link" href="{{ url_for('pr.eos_pr') }}">
+                    <span>PR - Peng-Robinson</span>
+                    <span class="badge text-bg-success">Actif</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNIQUAC Calculator - Thermodynamics Analysis</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        :root {
+            --primary: #667eea;
+            --primary-end: #764ba2;
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .header-gradient {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 2rem 0;
+            box-shadow: 0 4px 15px rgba(0,0,0,.1);
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,.1);
+            transition: transform .3s ease;
+            margin-bottom: 2rem;
+        }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 15px 40px rgba(0,0,0,.15); }
+        .card-header {
+            background: var(--primary-gradient);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            font-weight: 600;
+            border: none;
+        }
+        .form-label { font-weight: 600; color: #495057; }
+        .form-control {
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            transition: all .3s ease;
+        }
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 .2rem rgba(102,126,234,.25);
+        }
+        .btn-primary {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            font-weight: 600;
+            transition: all .3s ease;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(102,126,234,.35); color: white; }
+        .math-symbol { font-family: 'Times New Roman', serif; font-style: italic; }
+        .result-table { background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,.08); }
+        .result-table th { background: var(--primary-gradient); color: white; font-weight: 600; border: none; }
+        .fade-in { animation: fadeIn .5s ease-in; }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+        .back-link { color: var(--primary); text-decoration: none; font-weight: 600; transition: color .3s; }
+        .back-link:hover { color: var(--primary-end); }
+
+        /* ── AJAX Search Widget ── */
+        .search-wrapper { position: relative; }
+        .search-wrapper .search-input {
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+            padding: .6rem 1rem .6rem 2.8rem;
+            font-size: .95rem;
+            transition: all .3s;
+            width: 100%;
+        }
+        .search-wrapper .search-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 .2rem rgba(102,126,234,.2);
+            outline: none;
+        }
+        .search-wrapper .search-icon {
+            position: absolute;
+            left: .9rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #adb5bd;
+            pointer-events: none;
+        }
+        .search-spinner {
+            position: absolute;
+            right: .9rem;
+            top: 50%;
+            transform: translateY(-50%);
+            display: none;
+        }
+        .search-dropdown {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,.12);
+            z-index: 1000;
+            max-height: 280px;
+            overflow-y: auto;
+            display: none;
+        }
+        .search-dropdown.show { display: block; }
+        .dropdown-item-custom {
+            padding: .65rem 1rem;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background .15s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .dropdown-item-custom:last-child { border-bottom: none; }
+        .dropdown-item-custom:hover { background: rgba(102,126,234,.07); }
+        .dropdown-item-custom .comp-name { font-weight: 600; color: #333; font-size: .9rem; }
+        .dropdown-item-custom .comp-formula { font-size: .78rem; color: #6c757d; font-family: monospace; }
+        .dropdown-item-custom .comp-props { font-size: .75rem; color: #adb5bd; }
+        .search-hint { padding: .6rem 1rem; color: #adb5bd; font-size: .85rem; }
+
+        /* Selected badges */
+        .selected-chips { display: flex; flex-wrap: wrap; gap: .5rem; min-height: 38px; }
+        .comp-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            background: linear-gradient(135deg, rgba(102,126,234,.15), rgba(118,75,162,.1));
+            border: 1.5px solid rgba(102,126,234,.4);
+            border-radius: 20px;
+            padding: .3rem .8rem;
+            font-size: .85rem;
+            font-weight: 600;
+            color: #4a5568;
+            animation: fadeIn .25s ease;
+        }
+        .comp-chip .remove-chip {
+            cursor: pointer;
+            color: #adb5bd;
+            line-height: 1;
+            transition: color .15s;
+            background: none;
+            border: none;
+            padding: 0;
+            font-size: .9rem;
+        }
+        .comp-chip .remove-chip:hover { color: #e53e3e; }
+
+        /* Step indicator */
+        .step-indicator {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            font-size: .8rem;
+            color: rgba(255,255,255,.8);
+            margin-top: .5rem;
+        }
+        .step-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.4);
+        }
+        .step-dot.active { background: white; }
+    </style>
+</head>
+<body>
+
+<header class="header-gradient">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-12 text-center">
+                <h1 class="display-4 fw-bold mb-2">
+                    <i class="bi bi-diagram-3 me-3"></i>UNIQUAC Calculator
+                </h1>
+                <p class="lead mb-2">Universal Quasi-Chemical Activity Coefficient Model</p>
+                <a href="{{ url_for('index') }}" class="back-link mt-1 d-inline-block" style="color:rgba(255,255,255,.85);">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Model Selection
+                </a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container my-5">
+
+    {% if error %}
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <strong>Error:</strong> {{ error }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    <!-- Step 1: Component Search & Selection -->
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h4 class="mb-0"><i class="bi bi-search me-2"></i>Step 1: Search &amp; Select Components</h4>
+            <span class="badge bg-white text-primary" id="count-badge">0 selected</span>
+        </div>
+        <div class="card-body">
+
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <label for="temperature" class="form-label">Temperature <span class="math-symbol">T</span> (K)</label>
+                    <input type="number" class="form-control" id="temperature" step="0.1" min="0" value="298.15">
+                    <div class="form-text">System temperature in Kelvin</div>
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label">Search Liquids</label>
+                    <div class="search-wrapper" id="search-wrapper">
+                        <i class="bi bi-search search-icon"></i>
+                        <input type="text" class="search-input" id="liquid-search"
+                               placeholder="Type at least 2 characters to search (e.g. Ethanol, Water, C2H6O)…"
+                               autocomplete="off" spellcheck="false">
+                        <div class="spinner-border spinner-border-sm text-primary search-spinner" id="search-spinner"></div>
+                        <div class="search-dropdown" id="search-dropdown"></div>
+                    </div>
+                    <div class="form-text">Search across 600+ liquids by name or molecular formula</div>
+                </div>
+            </div>
+
+            <!-- Selected components -->
+            <div class="mb-3">
+                <label class="form-label mb-2">
+                    Selected Components
+                    <span class="badge bg-primary ms-1" id="count-inline">0</span>
+                    <span class="text-muted fw-normal ms-1" style="font-size:.8rem;">(no limit — add as many as needed)</span>
+                </label>
+                <div class="selected-chips" id="selected-chips">
+                    <span class="text-muted" id="chips-placeholder" style="font-size:.85rem; padding:.4rem 0;">
+                        No components selected yet. Use the search above.
+                    </span>
+                </div>
+            </div>
+
+            <div class="text-center mt-4">
+                <button type="button" class="btn btn-primary" onclick="proceedToComposition()">
+                    <i class="bi bi-arrow-right me-2"></i>Proceed to Composition
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 2: Composition & Parameters -->
+    <div class="card" id="composition-card" style="display:none;">
+        <div class="card-header">
+            <h4 class="mb-0"><i class="bi bi-sliders me-2"></i>Step 2: Define Composition &amp; Parameters</h4>
+        </div>
+        <div class="card-body">
+            <div id="selected-components-info" class="mb-4"></div>
+            <div id="composition-inputs"></div>
+            <div id="binary-params-inputs"></div>
+            <div class="text-center mt-4">
+                <button type="button" class="btn btn-secondary me-2" onclick="backToStep1()">
+                    <i class="bi bi-arrow-left me-2"></i>Back to Selection
+                </button>
+                <button type="button" class="btn btn-primary" onclick="calculateUNIQUAC()">
+                    <i class="bi bi-calculator me-2"></i>Calculate Equilibrium
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results -->
+    <div class="card" id="results-card" style="display:none;">
+        <div class="card-header">
+            <h4 class="mb-0"><i class="bi bi-graph-up me-2"></i>UNIQUAC Calculation Results</h4>
+        </div>
+        <div class="card-body">
+            <div id="results-content"></div>
+            <div class="text-center mt-4">
+                <button type="button" class="btn btn-primary me-2" onclick="showActivityGraph()">
+                    <i class="bi bi-graph-up me-2"></i>Show Activity Coefficient Graph
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="resetCalculator()">
+                    <i class="bi bi-arrow-clockwise me-2"></i>New Calculation
+                </button>
+            </div>
+            <div id="graph-container" class="mt-4" style="display:none;">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>Activity Coefficient vs Mole Fraction</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="plotly-graph-div"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<footer class="bg-dark text-white py-4 mt-5">
+    <div class="container text-center">
+        <p class="mb-0"><i class="bi bi-cpu me-2"></i>UNIQUAC Thermodynamics Calculator</p>
+        <small class="text-muted">Universal Quasi-Chemical Activity Coefficient Model</small>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // ── State ────────────────────────────────────────────────────
+    let selectedComponents = [];   // [{name, formula, r, q, q_prime, antoine_a, …}]
+    let currentResults    = null;
+    let searchTimeout     = null;
+
+    // ── Search Widget ─────────────────────────────────────────────
+    const searchInput    = document.getElementById('liquid-search');
+    const dropdown       = document.getElementById('search-dropdown');
+    const spinner        = document.getElementById('search-spinner');
+
+    searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimeout);
+        const q = searchInput.value.trim();
+        if (q.length < 2) { closeDropdown(); return; }
+        searchTimeout = setTimeout(() => fetchComponents(q), 300);
+    });
+
+    searchInput.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeDropdown();
+    });
+
+    document.addEventListener('click', e => {
+        if (!document.getElementById('search-wrapper').contains(e.target)) closeDropdown();
+    });
+
+    function fetchComponents(q) {
+        spinner.style.display = 'block';
+        fetch(`/uniquac/search?q=${encodeURIComponent(q)}`)
+            .then(r => r.json())
+            .then(data => {
+                spinner.style.display = 'none';
+                if (data.success) renderDropdown(data.components, q);
+                else closeDropdown();
+            })
+            .catch(() => { spinner.style.display = 'none'; closeDropdown(); });
+    }
+
+    function renderDropdown(items, q) {
+        if (!items.length) {
+            dropdown.innerHTML = `<div class="search-hint"><i class="bi bi-info-circle me-1"></i>No results for "<strong>${q}</strong>"</div>`;
+        } else {
+            dropdown.innerHTML = items.map(c => {
+                const alreadySelected = selectedComponents.some(s => s.name === c.name);
+                return `
+                <div class="dropdown-item-custom ${alreadySelected ? 'opacity-50' : ''}"
+                     onclick="${alreadySelected ? '' : `selectComponent('${encodeURIComponent(JSON.stringify(c))}')`}"
+                     style="${alreadySelected ? 'cursor:default;' : ''}">
+                    <div>
+                        <div class="comp-name">${highlight(c.name, q)}
+                            ${alreadySelected ? '<span class="badge bg-success ms-1" style="font-size:.65rem;">Added</span>' : ''}
+                        </div>
+                        <div class="comp-formula">${c.formula || ''}</div>
+                    </div>
+                    <div class="comp-props">
+                        r=${(+c.r).toFixed(3)} q=${(+c.q).toFixed(3)}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+        dropdown.classList.add('show');
+    }
+
+    function highlight(text, q) {
+        if (!q) return text;
+        const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');
+        return text.replace(re, '<mark style="background:rgba(102,126,234,.25);padding:0;border-radius:3px;">$1</mark>');
+    }
+
+    function closeDropdown() {
+        dropdown.classList.remove('show');
+        dropdown.innerHTML = '';
+    }
+
+    function selectComponent(encodedStr) {
+        const comp = JSON.parse(decodeURIComponent(encodedStr));
+        if (selectedComponents.some(s => s.name === comp.name)) return;
+        selectedComponents.push(comp);
+        renderChips();
+        searchInput.value = '';
+        closeDropdown();
+        searchInput.focus();
+    }
+
+    function removeComponent(name) {
+        selectedComponents = selectedComponents.filter(c => c.name !== name);
+        renderChips();
+    }
+
+    function renderChips() {
+        const container = document.getElementById('selected-chips');
+        const badge = document.getElementById('count-badge');
+        const inline = document.getElementById('count-inline');
+        const n = selectedComponents.length;
+
+        badge.textContent  = n + ' selected';
+        inline.textContent = n;
+
+        let html = '<span class="text-muted" id="chips-placeholder" style="font-size:.85rem; padding:.4rem 0; display:' + (n > 0 ? 'none' : '') + ';">No components selected yet. Use the search above.</span>';
+
+        if (n > 0) {
+            html += selectedComponents.map(c => `
+                <span class="comp-chip">
+                    ${c.name}
+                    <button class="remove-chip" onclick="removeComponent('${c.name.replace(/'/g,"\\'")}')">
+                        <i class="bi bi-x-circle-fill"></i>
+                    </button>
+                </span>`).join('');
+        }
+        container.innerHTML = html;
+    }
+
+    // ── Step navigation ───────────────────────────────────────────
+    function proceedToComposition() {
+        if (selectedComponents.length < 2) {
+            alert('Please select at least 2 components for the mixture.');
+            return;
+        }
+        generateCompositionInputs();
+        const card = document.getElementById('composition-card');
+        card.style.display = 'block';
+        card.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function backToStep1() {
+        document.getElementById('composition-card').style.display = 'none';
+    }
+
+    // ── Composition & binary params generation ────────────────────
+    function generateCompositionInputs() {
+        const infoHtml = selectedComponents.map(c =>
+            `<span class="badge bg-primary me-2">${c.name}</span>`).join('');
+        document.getElementById('selected-components-info').innerHTML = infoHtml;
+
+        const n = selectedComponents.length;
+        const eq = (1.0 / n).toFixed(4);
+        let html = `
+            <h6 class="mb-3">Mole Fractions</h6>
+            <div class="table-responsive">
+              <table class="table table-sm">
+                <thead><tr>
+                  <th>Component</th>
+                  <th>Mole Fraction <span class="math-symbol">x<sub>i</sub></span></th>
+                  <th>r</th><th>q</th><th>q'</th>
+                </tr></thead>
+                <tbody>`;
+
+        selectedComponents.forEach((c, i) => {
+            html += `<tr>
+              <td><strong>${c.name}</strong></td>
+              <td><input type="number" class="form-control form-control-sm"
+                         id="x_${i}" step="0.0001" min="0" max="1" value="${eq}"
+                         onchange="checkMoleFractionSum()"></td>
+              <td>${(+c.r).toFixed(3)}</td>
+              <td>${(+c.q).toFixed(3)}</td>
+              <td>${(+c.q_prime).toFixed(3)}</td>
+            </tr>`;
+        });
+
+        html += `</tbody></table></div>
+            <div class="mt-1"><small class="text-muted">Sum: <span id="x_sum">${(eq * n).toFixed(4)}</span></small></div>`;
+        document.getElementById('composition-inputs').innerHTML = html;
+        generateBinaryParamsInputs();
+    }
+
+    function generateBinaryParamsInputs() {
+        const n = selectedComponents.length;
+        let html = `
+            <h6 class="mb-3 mt-4">Binary Interaction Parameters a<sub>ij</sub> (K)</h6>
+            <div class="table-responsive"><table class="table table-sm">
+              <thead><tr><th>i\\j</th>`;
+        selectedComponents.forEach(c => { html += `<th>${c.name}</th>`; });
+        html += `</tr></thead><tbody>`;
+
+        for (let i = 0; i < n; i++) {
+            html += `<tr><td><strong>${selectedComponents[i].name}</strong></td>`;
+            for (let j = 0; j < n; j++) {
+                const val = (i === j) ? 0 : 100;
+                const ro  = (i === j) ? 'readonly' : '';
+                html += `<td><input type="number" class="form-control form-control-sm"
+                                    id="a_${i}_${j}" step="0.1" value="${val}" ${ro}></td>`;
+            }
+            html += `</tr>`;
+        }
+        html += `</tbody></table></div>`;
+        document.getElementById('binary-params-inputs').innerHTML = html;
+    }
+
+    function checkMoleFractionSum() {
+        let sum = 0;
+        for (let i = 0; i < selectedComponents.length; i++) {
+            sum += parseFloat(document.getElementById(`x_${i}`).value) || 0;
+        }
+        document.getElementById('x_sum').textContent = sum.toFixed(4);
+        return Math.abs(sum - 1.0) < 0.01;
+    }
+
+    // ── Calculation ───────────────────────────────────────────────
+    function calculateUNIQUAC() {
+        if (!checkMoleFractionSum()) { alert('Mole fractions must sum to 1.0'); return; }
+
+        const T = parseFloat(document.getElementById('temperature').value);
+        const n = selectedComponents.length;
+        const x_fractions = [];
+        const components_data = [];
+
+        for (let i = 0; i < n; i++) {
+            x_fractions.push(parseFloat(document.getElementById(`x_${i}`).value));
+            components_data.push({
+                name: selectedComponents[i].name,
+                r: selectedComponents[i].r,
+                q: selectedComponents[i].q,
+                q_prime: selectedComponents[i].q_prime,
+                antoine_a: selectedComponents[i].antoine_a,
+                antoine_b: selectedComponents[i].antoine_b,
+                antoine_c: selectedComponents[i].antoine_c
+            });
+        }
+
+        const binary_params = [];
+        for (let i = 0; i < n; i++) {
+            const row = [];
+            for (let j = 0; j < n; j++) row.push(parseFloat(document.getElementById(`a_${i}_${j}`).value));
+            binary_params.push(row);
+        }
+
+        fetch('/uniquac/calculate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ temperature: T, components: components_data, x_fractions, binary_params })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) displayResults(data.results);
+            else alert('Calculation error: ' + data.error);
+        })
+        .catch(() => alert('Network error during calculation'));
+    }
+
+    function displayResults(results) {
+        currentResults = results;
+        let html = `
+            <div class="result-table fade-in">
+              <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                  <thead><tr>
+                    <th>Component</th>
+                    <th><span class="math-symbol">x<sub>i</sub></span></th>
+                    <th><span class="math-symbol">&gamma;<sub>i</sub></span></th>
+                    <th><span class="math-symbol">P<sub>sat,i</sub></span> (bar)</th>
+                    <th><span class="math-symbol">P<sub>i</sub></span> (bar)</th>
+                  </tr></thead>
+                  <tbody>`;
+
+        for (let i = 0; i < results.component_names.length; i++) {
+            html += `<tr>
+              <td><strong>${results.component_names[i]}</strong></td>
+              <td>${results.x[i].toFixed(4)}</td>
+              <td>${results.gamma[i].toFixed(6)}</td>
+              <td>${results.p_sat[i].toFixed(4)}</td>
+              <td>${results.p_partial[i].toFixed(4)}</td>
+            </tr>`;
+        }
+        html += `</tbody></table></div>
+            <div class="p-3 bg-light text-center">
+              <h5 class="text-muted mb-1">Total Pressure</h5>
+              <div class="display-6 text-primary">${results.p_total.toFixed(4)}</div>
+              <small class="text-muted"><span class="math-symbol">P<sub>total</sub></span> (bar)</small>
+            </div></div>`;
+
+        document.getElementById('results-content').innerHTML = html;
+        document.getElementById('results-card').style.display = 'block';
+        document.getElementById('results-card').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function showActivityGraph() {
+        if (!currentResults) { alert('Please perform a calculation first'); return; }
+        const T = parseFloat(document.getElementById('temperature').value);
+        const n = currentResults.component_names.length;
+        const binary_params = [];
+        for (let i = 0; i < n; i++) {
+            const row = [];
+            for (let j = 0; j < n; j++) {
+                const el = document.getElementById(`a_${i}_${j}`);
+                if (!el) { alert(`Binary parameter input a_${i}_${j} not found`); return; }
+                row.push(parseFloat(el.value));
+            }
+            binary_params.push(row);
+        }
+
+        document.getElementById('graph-container').style.display = 'block';
+        document.getElementById('plotly-graph-div').innerHTML =
+            '<div class="text-center p-4"><div class="spinner-border text-primary"></div><p class="mt-2">Calculating curves…</p></div>';
+
+        fetch('/uniquac/plot', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                component_names: currentResults.component_names,
+                gamma: currentResults.gamma,
+                x: currentResults.x,
+                T, p_sat: currentResults.p_sat,
+                p_partial: currentResults.p_partial,
+                binary_params
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('plotly-graph-div').innerHTML =
+                    `<img src="data:image/png;base64,${data.plot}" style="width:100%;height:auto;max-height:500px;" alt="Activity Coefficient Graph">`;
+                document.getElementById('graph-container').scrollIntoView({ behavior: 'smooth' });
+            } else throw new Error(data.error);
+        })
+        .catch(err => {
+            document.getElementById('plotly-graph-div').innerHTML =
+                `<div class="text-center p-4 text-danger"><i class="bi bi-exclamation-triangle"></i><p class="mt-2">Error: ${err.message}</p></div>`;
+        });
+    }
+
+    function resetCalculator() {
+        selectedComponents = [];
+        currentResults = null;
+        renderChips();
+        document.getElementById('composition-card').style.display = 'none';
+        document.getElementById('results-card').style.display = 'none';
+        document.getElementById('graph-container').style.display = 'none';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+</body>
+</html>
